@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>フリーランス単価計算ツール</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f5f5f5; min-height: 100vh; padding: 2rem 1rem; }
+    .wrap { background: #fff; border-radius: 12px; padding: 2rem; max-width: 560px; margin: 0 auto; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    .hero { margin-bottom: 1.5rem; }
+    .hero h1 { font-size: 1.2rem; font-weight: 500; color: #222; margin-bottom: 8px; }
+    .hero p { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 10px; }
+    .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag { font-size: 12px; background: #f5f5f5; color: #888; padding: 4px 10px; border-radius: 6px; }
+    .section { margin-bottom: 1.5rem; }
+    .section-title { font-size: 12px; font-weight: 500; color: #999; margin-bottom: 10px; }
+    .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .row label { font-size: 14px; color: #333; min-width: 160px; }
+    .row input[type=number] { width: 120px; font-size: 14px; padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; }
+    .row select { font-size: 14px; padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+    .row span { font-size: 13px; color: #999; }
+    .results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .metric { background: #f9f9f9; border-radius: 8px; padding: 1rem; }
+    .metric-label { font-size: 12px; color: #999; margin-bottom: 6px; }
+    .metric-value { font-size: 1.2rem; font-weight: 500; color: #333; }
+    .metric-value.highlight { color: #22a06b; }
+    .breakdown { border: 1px solid #eee; border-radius: 10px; padding: 1rem 1.25rem; }
+    .brow { display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+    .brow:last-child { border-bottom: none; }
+    .brow .bl { color: #888; }
+    .brow .br { color: #333; font-weight: 500; }
+    .brow.total .bl { color: #333; font-weight: 500; }
+    .brow.total .br { color: #22a06b; font-size: 1rem; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>フリーランス単価計算ツール</h1>
+    <p>「月◯万円稼ぐには、時給いくらで仕事を受ければいい？」をすぐに計算できます。税金・社会保険料・経費を考慮した上で、必要な日給・時給・月単価を逆算します。</p>
+    <div class="tags">
+      <span class="tag">フリーランス向け</span>
+      <span class="tag">副業向け</span>
+      <span class="tag">単価交渉の根拠に</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">目標収入</div>
+    <div class="row">
+      <label>月収目標（手取り）</label>
+      <input type="number" id="income" value="300000" step="10000" />
+      <span>円</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">稼働条件</div>
+    <div class="row">
+      <label>月の稼働日数</label>
+      <input type="number" id="days" value="20" min="1" max="31" />
+      <span>日</span>
+    </div>
+    <div class="row">
+      <label>1日の稼働時間</label>
+      <input type="number" id="hours" value="8" min="1" max="24" />
+      <span>時間</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">経費・税金</div>
+    <div class="row">
+      <label>月間経費</label>
+      <input type="number" id="expense" value="30000" step="5000" />
+      <span>円</span>
+    </div>
+    <div class="row">
+      <label>所得税率（目安）</label>
+      <select id="tax">
+        <option value="0.05">5%（年収200万以下）</option>
+        <option value="0.10" selected>10%（年収330万以下）</option>
+        <option value="0.20">20%（年収695万以下）</option>
+        <option value="0.23">23%（年収900万以下）</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>社会保険料（月額）</label>
+      <input type="number" id="insurance" value="30000" step="5000" />
+      <span>円</span>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="metric"><div class="metric-label">必要な月収（額面）</div><div class="metric-value" id="r-gross">-</div></div>
+    <div class="metric"><div class="metric-label">必要な日給</div><div class="metric-value highlight" id="r-daily">-</div></div>
+    <div class="metric"><div class="metric-label">必要な時給</div><div class="metric-value highlight" id="r-hourly">-</div></div>
+    <div class="metric"><div class="metric-label">必要な月単価</div><div class="metric-value" id="r-monthly">-</div></div>
+  </div>
+
+  <div class="breakdown">
+    <div class="brow"><span class="bl">手取り目標</span><span class="br" id="b-net">-</span></div>
+    <div class="brow"><span class="bl">社会保険料（月）</span><span class="br" id="b-ins">-</span></div>
+    <div class="brow"><span class="bl">所得税（概算）</span><span class="br" id="b-tax">-</span></div>
+    <div class="brow"><span class="bl">経費（月）</span><span class="br" id="b-exp">-</span></div>
+    <div class="brow total"><span class="bl">必要な売上（月）</span><span class="br" id="b-total">-</span></div>
+  </div>
+</div>
+
+<script>
+function fmt(n) {
+  return Math.round(n).toLocaleString('ja-JP') + '円';
+}
+function calc() {
+  const income = Number(document.getElementById('income').value) || 0;
+  const days = Number(document.getElementById('days').value) || 1;
+  const hours = Number(document.getElementById('hours').value) || 1;
+  const expense = Number(document.getElementById('expense').value) || 0;
+  const tax = Number(document.getElementById('tax').value) || 0.1;
+  const insurance = Number(document.getElementById('insurance').value) || 0;
+  const grossNeeded = (income + insurance) / (1 - tax);
+  const totalRevenue = grossNeeded + expense;
+  const daily = totalRevenue / days;
+  const hourly = daily / hours;
+  document.getElementById('r-gross').textContent = fmt(grossNeeded);
+  document.getElementById('r-daily').textContent = fmt(daily);
+  document.getElementById('r-hourly').textContent = fmt(hourly);
+  document.getElementById('r-monthly').textContent = fmt(totalRevenue);
+  document.getElementById('b-net').textContent = fmt(income);
+  document.getElementById('b-ins').textContent = fmt(insurance);
+  document.getElementById('b-tax').textContent = fmt(grossNeeded * tax);
+  document.getElementById('b-exp').textContent = fmt(expense);
+  document.getElementById('b-total').textContent = fmt(totalRevenue);
+}
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>
